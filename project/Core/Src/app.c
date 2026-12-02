@@ -2,10 +2,16 @@
 #include "imu.h"
 
 void app_init(AppContext *app) {
-    //TODO IMU initialization
-    app->state = IDLE;
+    if (app == 0) {
+        return;
+    }
+
+    app->state = INIT;
+    if (IMU_Init() == IMU_OK) {
+        app->state = IDLE;
+    }
 }
 
 void app_idle(AppContext *app) {
-    
+    (void)app;
 }

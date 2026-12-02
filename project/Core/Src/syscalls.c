@@ -29,6 +29,8 @@
 #include <time.h>
 #include <sys/time.h>
 #include <sys/times.h>
+#include "main.h"
+extern UART_HandleTypeDef huart2;
 
 
 /* Variables */
@@ -77,15 +79,10 @@ __attribute__((weak)) int _read(int file, char *ptr, int len)
   return len;
 }
 
-__attribute__((weak)) int _write(int file, char *ptr, int len)
+int _write(int file, char *ptr, int len)
 {
-  (void)file;
-  int DataIdx;
-
-  for (DataIdx = 0; DataIdx < len; DataIdx++)
-  {
-    __io_putchar(*ptr++);
-  }
+  (void) file;
+  HAL_UART_Transmit(&huart2, (uint8_t *)ptr, len, len * 15);
   return len;
 }
 

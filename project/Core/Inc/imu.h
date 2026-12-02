@@ -28,6 +28,4 @@ IMU_Status IMU_Init(void);
 
 IMU_Status IMU_SetMode(IMU_Mode mode);
 
-void IMU_set_mode();
-
 #endif
