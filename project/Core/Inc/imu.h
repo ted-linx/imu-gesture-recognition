@@ -26,6 +26,6 @@ typedef struct {
 
 IMU_Status IMU_Init(void);
 
-IMU_Status IMU_SetMode(IMU_Mode mode);
+IMU_Status IMU_get_state(IMU_Mode *mode);
 
 #endif

@@ -23,6 +23,8 @@
 /* USER CODE BEGIN Includes */
 #include "app.h"
 #include "imu.h"
+#include "stm32l4xx_hal.h"
+#include <stdio.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -46,7 +48,8 @@ SPI_HandleTypeDef hspi2;
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
-
+AppContext app;
+static volatile uint8_t imu_int1_pending = 0U;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -95,7 +98,6 @@ int main(void)
   MX_SPI2_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
-  volatile AppContext app = {0};
   app.state = INIT;
   app_init((AppContext *)&app);
   /* USER CODE END 2 */
@@ -105,7 +107,9 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
-
+    HAL_Delay(500);
+    if(app.state == IDLE) printf("I am currently in sleep mode\n");
+    if(app.state == WRITING) printf("Waiting for user input\n");
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
@@ -268,12 +272,20 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
+  /* EXTI interrupt init*/
+  HAL_NVIC_SetPriority(EXTI15_10_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
+
   /* USER CODE BEGIN MX_GPIO_Init_2 */
   /* USER CODE END MX_GPIO_Init_2 */
 }
 
 /* USER CODE BEGIN 4 */
-
+void HAL_GPIO_EXTI_Callback(uint16_t gpio_pin) {
+  if (gpio_pin == IMU_INT1_Pin) {
+    app_change_mode(&app);
+  }
+}
 /* USER CODE END 4 */
 
 /**
