@@ -43,5 +43,22 @@ void app_run(AppContext *app) {
 
 void app_change_mode(AppContext *app) {
     if (app == NULL) return;
-    app->state = (app->state == IDLE) ? WRITING : IDLE;
+
+    IMU_Mode imu_mode;
+    if (IMU_get_state(&imu_mode) != IMU_OK) {
+        printf("Failed to read IMU mode\r\n");
+        return;
+    }
+
+    AppState new_state = (imu_mode == IMU_MODE_LOW_POWER) ? IDLE : WRITING;
+    if (new_state == app->state) return;
+
+    app->state = new_state;
+    printf("IMU mode: %s\r\n",
+           (app->state == IDLE) ? "low power" : "active");
+
+    /* On wake, consume the sample already pending on INT2 immediately. */
+    if (app->state == WRITING) {
+        app_process_acceleration(app);
+    }
 }

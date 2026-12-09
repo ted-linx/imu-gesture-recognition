@@ -110,7 +110,6 @@ int main(void)
     /* USER CODE END WHILE */
     if (imu_int1_pending != 0U) {
       imu_int1_pending = 0U;
-      printf("Waking up, good morning!\n");
       app_change_mode(&app);
     }
     if (imu_int2_pending != 0U) {
