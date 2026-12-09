@@ -1,4 +1,5 @@
 #include "app.h"
+#include "classifier.h"
 #include "imu.h"
 #include <stdio.h>
 
@@ -9,23 +10,38 @@ void app_init(AppContext *app) {
 
     app->state = INIT;
     if (IMU_Init() == IMU_OK) {
-        app->state = IDLE;
+        app->state = WRITING;
     }
 }
 
-void app_idle(AppContext *app) {
-    (void)app;
+static void app_handle_gesture(Gesture gesture) {
+    (void)gesture;
+}
+
+void app_process_acceleration(AppContext *app) {
+    if (app == NULL || app->state != WRITING) return;
+
+    AccSample raw, processed;
+
+    if (IMU_read_acceleration(&raw) != IMU_OK) return;
+
+    printf("Accel [mg]: X=%ld, Y=%ld, Z=%ld\r\n",
+       (long)(raw.acc_x * 1000.0f),
+       (long)(raw.acc_y * 1000.0f),
+       (long)(raw.acc_z * 1000.0f));
+
+    /* Enable these calls when processor.c and classifier.c are implemented. */
+    /* processor_update(&app->processor, &raw, &processed); */
+    /* Gesture gesture = classifier_update(&app->classifier, &processed); */
+    /* app_handle_gesture(gesture); */
+}
+
+void app_run(AppContext *app) {
+    if (app == NULL) return;
+
 }
 
 void app_change_mode(AppContext *app) {
-    IMU_Mode mode;
-    IMU_get_state(&mode);
-    if(mode == IMU_MODE_LOW_POWER) app->state = IDLE;
-    if(mode == IMU_MODE_ACTIVE) app->state = WRITING;
-}
-
-void app_handle_imu_interrupt(AppContext *app) {
-    if (app != 0) {
-        app_change_mode(app);
-    }
+    if (app == NULL) return;
+    app->state = (app->state == IDLE) ? WRITING : IDLE;
 }
