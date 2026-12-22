@@ -5,15 +5,15 @@
 #include <stdint.h>
 
 #define FFT_SAMPLE_RATE 120 //Hz
-#define FFT_WINDOW_SAMPLES 120 //for a window of 1s
-#define WINDOW_SIZE 128
-#define MIN_AMPLITUDE 0.05
+#define FFT_WINDOW_SAMPLES 480 //for a window of 1s
+#define WINDOW_SIZE 512
+#define MIN_AMPLITUDE 0.3
 
 typedef struct {
     float x[FFT_WINDOW_SAMPLES];
     float y[FFT_WINDOW_SAMPLES];
     float z[FFT_WINDOW_SAMPLES];
-    uint8_t count;
+    uint16_t count;
 } SignalProcessor;
 
 void processor_init(SignalProcessor *processor);

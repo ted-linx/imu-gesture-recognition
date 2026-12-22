@@ -64,7 +64,7 @@ uint8_t processor_update(SignalProcessor *processor, AccSample *sample) {
     float fft_z_out[WINDOW_SIZE] = {0};
 
     arm_rfft_fast_instance_f32 S;
-    arm_status status = arm_rfft_128_fast_init_f32(&S);
+    arm_status status = arm_rfft_fast_init_f32(&S, WINDOW_SIZE);
 
     if (status != ARM_MATH_SUCCESS) {
         printf("RFFT init failed: %d\r\n", (int)status);
@@ -81,9 +81,9 @@ uint8_t processor_update(SignalProcessor *processor, AccSample *sample) {
     float max_f_y = compute_fft(&S, fft_y_in, fft_y_out, &amp_y);
     float max_f_z = compute_fft(&S, fft_z_in, fft_z_out, &amp_z);
 
-    printf("X Frequency [CMSIS]: %5i     Hz   Amplitude: %5i\r\n", (int) max_f_x, (int) amp_x);
-    printf("Y Frequency [CMSIS]: %5i     Hz   Amplitude: %5i\r\n", (int) max_f_y, (int) amp_y);
-    printf("Z Frequency [CMSIS]: %5i     Hz   Amplitude: %5i\r\n", (int) max_f_z, (int) amp_z);
+    printf("X Frequency [CMSIS]: %5i     mHz   Amplitude: %5i\r\n", (int) (max_f_x * 1000.0), (int) (amp_x * 1000.0));
+    printf("Y Frequency [CMSIS]: %5i     mHz   Amplitude: %5i\r\n", (int) (max_f_y * 1000.0), (int) (amp_y * 1000.0));
+    printf("Z Frequency [CMSIS]: %5i     mHz   Amplitude: %5i\r\n", (int) (max_f_z * 1000.0), (int) (amp_z * 1000.0));
 
     processor->count = 0;
     return 1;
