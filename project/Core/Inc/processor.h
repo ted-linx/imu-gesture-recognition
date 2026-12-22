@@ -4,8 +4,8 @@
 #include "meta.h"
 #include <stdint.h>
 
-#define FFT_SAMPLE_RATE 133 //Hz
-#define FFT_WINDOW_SAMPLES 480 //for a window of 1s
+#define FFT_SAMPLE_RATE 133 //Hz experimental value
+#define FFT_WINDOW_SAMPLES 480 //for a window of 4s
 #define WINDOW_SIZE 512
 #define MIN_AMPLITUDE 0.05
 

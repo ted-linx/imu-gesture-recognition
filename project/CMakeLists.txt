@@ -47,6 +47,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Core/Src/app.c
     Core/Src/imu.c
     Core/Src/processor.c
+    Core/Src/template_matcher.c
 )
 
 # Add include paths

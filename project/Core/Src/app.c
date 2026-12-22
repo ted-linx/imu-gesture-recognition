@@ -27,9 +27,7 @@ void app_process_acceleration(AppContext *app) {
        (long)(sample.acc_y * 1000.0f),
        (long)(sample.acc_z * 1000.0f));
 
-    if(!RECORDING && processor_update(&app->processor, &sample) != 0U) {
-       printf("FFT completed\n");
-    }
+    if(!RECORDING) processor_update(&app->processor, &sample);
 
 }
 
