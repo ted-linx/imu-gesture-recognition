@@ -1,6 +1,7 @@
 #include "app.h"
-#include "classifier.h"
+#include "motion_recognizer.h"
 #include "imu.h"
+#include "processor.h"
 #include <stdio.h>
 
 void app_init(AppContext *app) {
@@ -11,29 +12,27 @@ void app_init(AppContext *app) {
     app->state = INIT;
     if (IMU_Init() == IMU_OK) {
         app->state = WRITING;
+        processor_init(&app->processor);
     }
-}
-
-static void app_handle_gesture(Gesture gesture) {
-    (void)gesture;
 }
 
 void app_process_acceleration(AppContext *app) {
     if (app == NULL || app->state != WRITING) return;
 
-    AccSample raw, processed;
+    AccSample raw;
 
     if (IMU_read_acceleration(&raw) != IMU_OK) return;
 
-    printf("Accel [mg]: X=%ld, Y=%ld, Z=%ld\r\n",
-       (long)(raw.acc_x * 1000.0f),
-       (long)(raw.acc_y * 1000.0f),
-       (long)(raw.acc_z * 1000.0f));
+    // printf("Accel [mg]: X=%ld, Y=%ld, Z=%ld\r\n",
+    //    (long)(raw.acc_x * 1000.0f),
+    //    (long)(raw.acc_y * 1000.0f),
+    //    (long)(raw.acc_z * 1000.0f));
 
-    /* Enable these calls when processor.c and classifier.c are implemented. */
-    /* processor_update(&app->processor, &raw, &processed); */
-    /* Gesture gesture = classifier_update(&app->classifier, &processed); */
-    /* app_handle_gesture(gesture); */
+    //TODO -> filter
+    if(processor_update(&app->processor, &raw) != 0U) {
+        printf("FFT completed\n");
+    }
+
 }
 
 void app_run(AppContext *app) {

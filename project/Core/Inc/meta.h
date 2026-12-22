@@ -12,7 +12,6 @@ typedef enum {
     SWIPE_DOWN,
     SWIPE_RIGHT,
     SWIPE_LEFT,
-    SHAKE,
     ROTATION,
     NONE
 } Gesture;

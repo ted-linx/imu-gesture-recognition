@@ -2,11 +2,22 @@
 #define __PROCESSOR_H
 
 #include "meta.h"
+#include <stdint.h>
+
+#define FFT_SAMPLE_RATE 120 //Hz
+#define FFT_WINDOW_SAMPLES 120 //for a window of 1s
+#define WINDOW_SIZE 128
+#define MIN_AMPLITUDE 0.05
 
 typedef struct {
-
+    float x[FFT_WINDOW_SAMPLES];
+    float y[FFT_WINDOW_SAMPLES];
+    float z[FFT_WINDOW_SAMPLES];
+    uint8_t count;
 } SignalProcessor;
 
-void processor_update(SignalProcessor *processor, AccSample *raw, AccSample *processed);
+void processor_init(SignalProcessor *processor);
+
+uint8_t processor_update(SignalProcessor *processor, AccSample *sample);
 
 #endif

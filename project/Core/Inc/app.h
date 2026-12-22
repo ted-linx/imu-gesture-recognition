@@ -1,7 +1,6 @@
 #ifndef __APP_H
 #define __APP_H
 
-#include "classifier.h"
 #include "meta.h"
 #include "processor.h"
 
@@ -14,7 +13,6 @@ typedef enum {
 typedef struct {
     AppState state;
     SignalProcessor processor;
-    Classifier classifier;
 } AppContext;
 
 void app_init(AppContext *app);
