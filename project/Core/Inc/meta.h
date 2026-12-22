@@ -1,7 +1,7 @@
 #ifndef __META_H
 #define __META_H
 
-#define NUM_MOVES 3
+#define NUM_MOVES 4
 
 typedef struct {
     float acc_x;

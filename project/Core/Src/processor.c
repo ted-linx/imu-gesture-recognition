@@ -6,15 +6,16 @@
 #include <string.h>
 #include <stdio.h>
 
-static const char *names[NUM_MOVES] = { "jack", "squat", "still" };
+static const char *names[NUM_MOVES] = { "jack", "squat", "punch",  "still" };
 
 static const float32_t weights[6] = { 1.0f, 1.0f, 1.0f, 5.0f, 5.0f, 5.0f };
 
 static const float refs[NUM_MOVES][6] = {
     /*  fx     fy     fz     ax     ay     az  */
     { 2.91f, 2.08f, 1.04f, 0.30f, 0.26f, 0.78f },   /* jumping jack */
-    { 0.29f, 0.29f, 0.68f, 0.06f, 0.06f, 0.26f },   /* squat */
-    { 0.10f, 0.05f, 0.03f, 0.05f, 0.05f, 0.03f },   /* still */
+    { 0.29f, 0.29f, 0.68f, 0.06f, 0.06f, 0.26f }, /* squat */
+    {2.60f, 1.39f, 2.41f, 0.07f, 0.29f, 0.10f },  /* punch */
+    { 0.10f, 0.05f, 0.03f, 0.05f, 0.05f, 0.03f }   /* still */
 };
 
 
