@@ -4,6 +4,8 @@
 #include "meta.h"
 #include "processor.h"
 
+#define RECORDING 0
+
 typedef enum {
     INIT,
     IDLE,

@@ -4,10 +4,10 @@
 #include "meta.h"
 #include <stdint.h>
 
-#define FFT_SAMPLE_RATE 120 //Hz
+#define FFT_SAMPLE_RATE 133 //Hz
 #define FFT_WINDOW_SAMPLES 480 //for a window of 1s
 #define WINDOW_SIZE 512
-#define MIN_AMPLITUDE 0.3
+#define MIN_AMPLITUDE 0.05
 
 typedef struct {
     float x[FFT_WINDOW_SAMPLES];

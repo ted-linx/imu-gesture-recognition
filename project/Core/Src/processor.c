@@ -6,6 +6,18 @@
 #include <string.h>
 #include <stdio.h>
 
+static const char *names[NUM_MOVES] = { "jack", "squat", "still" };
+
+static const float32_t weights[6] = { 1.0f, 1.0f, 1.0f, 5.0f, 5.0f, 5.0f };
+
+static const float refs[NUM_MOVES][6] = {
+    /*  fx     fy     fz     ax     ay     az  */
+    { 2.91f, 2.08f, 1.04f, 0.30f, 0.26f, 0.78f },   /* jumping jack */
+    { 0.29f, 0.29f, 0.68f, 0.06f, 0.06f, 0.26f },   /* squat */
+    { 0.10f, 0.05f, 0.03f, 0.05f, 0.05f, 0.03f },   /* still */
+};
+
+
 void processor_init(SignalProcessor *processor) {
     if(processor == NULL) return;
 
@@ -48,6 +60,23 @@ static float compute_fft(arm_rfft_fast_instance_f32 *S, float *input, float *out
     return f_max_cmsis;
 }
 
+static int get_move(const float32_t v[6]) {
+    float32_t diff[6], err, best_err = 0.0f;
+    int best = 0;
+
+    for (int i = 0; i < NUM_MOVES; i++) {
+        arm_sub_f32(v, refs[i], diff, 6);        /* v - r      */
+        arm_mult_f32(diff, weights, diff, 6);    /* weight       */
+        arm_power_f32(diff, 6, &err);            /* squares sum */
+
+        if (i == 0 || err < best_err) {
+            best = i;
+            best_err = err;
+        }
+    }
+    return best;
+}
+
 uint8_t processor_update(SignalProcessor *processor, AccSample *sample) {
     processor->x[processor->count] = sample->acc_x;
     processor->y[processor->count] = sample->acc_y;
@@ -55,6 +84,7 @@ uint8_t processor_update(SignalProcessor *processor, AccSample *sample) {
 
     if(processor->count < FFT_WINDOW_SAMPLES) return 0U;
 
+    //TODO -> Static float declaration
     float fft_x_in[WINDOW_SIZE] = {0};
     float fft_y_in[WINDOW_SIZE] = {0};
     float fft_z_in[WINDOW_SIZE] = {0};
@@ -81,9 +111,13 @@ uint8_t processor_update(SignalProcessor *processor, AccSample *sample) {
     float max_f_y = compute_fft(&S, fft_y_in, fft_y_out, &amp_y);
     float max_f_z = compute_fft(&S, fft_z_in, fft_z_out, &amp_z);
 
-    printf("X Frequency [CMSIS]: %5i     mHz   Amplitude: %5i\r\n", (int) (max_f_x * 1000.0), (int) (amp_x * 1000.0));
-    printf("Y Frequency [CMSIS]: %5i     mHz   Amplitude: %5i\r\n", (int) (max_f_y * 1000.0), (int) (amp_y * 1000.0));
-    printf("Z Frequency [CMSIS]: %5i     mHz   Amplitude: %5i\r\n", (int) (max_f_z * 1000.0), (int) (amp_z * 1000.0));
+    // printf("X Frequency [CMSIS]: %5i     mHz   Amplitude: %5i\r\n", (int) (max_f_x * 1000.0), (int) (amp_x * 1000.0));
+    // printf("Y Frequency [CMSIS]: %5i     mHz   Amplitude: %5i\r\n", (int) (max_f_y * 1000.0), (int) (amp_y * 1000.0));
+    // printf("Z Frequency [CMSIS]: %5i     mHz   Amplitude: %5i\r\n", (int) (max_f_z * 1000.0), (int) (amp_z * 1000.0));
+
+    float v[6] = { max_f_x, max_f_y, max_f_z, amp_x, amp_y, amp_z };
+    int move = get_move(v);
+    printf("Move: %s\r\n", names[move]);
 
     processor->count = 0;
     return 1;

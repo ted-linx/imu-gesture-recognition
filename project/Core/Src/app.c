@@ -1,5 +1,4 @@
 #include "app.h"
-#include "motion_recognizer.h"
 #include "imu.h"
 #include "processor.h"
 #include <stdio.h>
@@ -19,18 +18,17 @@ void app_init(AppContext *app) {
 void app_process_acceleration(AppContext *app) {
     if (app == NULL || app->state != WRITING) return;
 
-    AccSample raw;
+    AccSample sample;
 
-    if (IMU_read_acceleration(&raw) != IMU_OK) return;
+    if (IMU_read_acceleration(&sample) != IMU_OK) return;
 
-    // printf("Accel [mg]: X=%ld, Y=%ld, Z=%ld\r\n",
-    //    (long)(raw.acc_x * 1000.0f),
-    //    (long)(raw.acc_y * 1000.0f),
-    //    (long)(raw.acc_z * 1000.0f));
+    if(RECORDING) printf("D,%ld,%ld,%ld\r\n",
+       (long)(sample.acc_x * 1000.0f),
+       (long)(sample.acc_y * 1000.0f),
+       (long)(sample.acc_z * 1000.0f));
 
-    //TODO -> filter
-    if(processor_update(&app->processor, &raw) != 0U) {
-        printf("FFT completed\n");
+    if(!RECORDING && processor_update(&app->processor, &sample) != 0U) {
+       printf("FFT completed\n");
     }
 
 }
