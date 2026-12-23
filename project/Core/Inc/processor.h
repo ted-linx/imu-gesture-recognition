@@ -14,6 +14,8 @@ typedef struct {
     float y[FFT_WINDOW_SAMPLES];
     float z[FFT_WINDOW_SAMPLES];
     uint16_t count;
+    int last_move;     /* last result of get_move (MOVE_UNKNOWN if unrecognized) */
+    float last_err;    /* error of the closest template for the last window */
 } SignalProcessor;
 
 void processor_init(SignalProcessor *processor);

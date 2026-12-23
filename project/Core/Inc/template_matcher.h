@@ -6,7 +6,7 @@
 
 #define MOVE_UNKNOWN NUM_MOVES
 
-#define MATCH_ERR_THRESHOLD 1.0f
+#define MATCH_ERR_THRESHOLD 4.0f
 
 extern const char *names[NUM_MOVES + 1];
 

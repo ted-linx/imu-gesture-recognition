@@ -17,7 +17,7 @@ void processor_init(SignalProcessor *processor) {
 
 static void prepare_vector_for_fft(const float *input, float *output) {
     /* Remove the window mean (DC), which includes the approximately
-       constant gravity projection on this axis during the 1 s window. */
+       constant gravity projection on this axis during the 4 s window. */
     float mean = 0.0f;
     for (uint16_t i = 0U; i < FFT_WINDOW_SAMPLES; ++i) {
         mean += input[i];
@@ -87,10 +87,10 @@ uint8_t processor_update(SignalProcessor *processor, AccSample *sample) {
 
     float v[6] = { max_f_x, max_f_y, max_f_z, amp_x, amp_y, amp_z };
     float32_t err;
-    int move = get_move(v, &err);
+    processor->last_move = get_move(v, &err);
+    processor->last_err = err;
 
-    printf("Move: %s (err %ld)\r\n", names[move], (long)(err * 1000.0f));
-
+    /* No printf here: app.c prints the result outside the FFT timing measurement. */
     processor->count = 0;
     return 1;
 }

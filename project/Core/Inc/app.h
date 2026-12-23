@@ -1,10 +1,9 @@
 #ifndef __APP_H
 #define __APP_H
 
+#include "config.h"
 #include "meta.h"
 #include "processor.h"
-
-#define RECORDING 0
 
 typedef enum {
     INIT,
