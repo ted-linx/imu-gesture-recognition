@@ -7,28 +7,54 @@
 #include <string.h>
 #include <stdio.h>
 
+#define PI_F 3.14159265358979f
 
+/* Hann window and its sum, computed once in processor_init. */
+static float hann_window[FFT_WINDOW_SAMPLES];
+static float hann_sum = 0.0f;
 
 void processor_init(SignalProcessor *processor) {
     if(processor == NULL) return;
 
     memset(processor, 0, sizeof(*processor));
+
+    hann_sum = 0.0f;
+    for (uint16_t n = 0U; n < FFT_WINDOW_SAMPLES; ++n) {
+        /* Periodic Hann window: w[n] = 0.5 * (1 - cos(2*pi*n/N)). */
+        float arg = 2.0f * PI_F * (float)n / (float)FFT_WINDOW_SAMPLES;
+        hann_window[n] = 0.5f * (1.0f - arm_cos_f32(arg));
+        hann_sum += hann_window[n];
+    }
 }
 
 static void prepare_vector_for_fft(const float *input, float *output) {
-    /* Remove the window mean (DC), which includes the approximately
-       constant gravity projection on this axis during the 4 s window. */
-    float mean = 0.0f;
-    for (uint16_t i = 0U; i < FFT_WINDOW_SAMPLES; ++i) {
-        mean += input[i];
-    }
-    mean /= (float)FFT_WINDOW_SAMPLES;
+    /* Least-squares linear fit over the 4 s window: removes the DC level
+       (gravity projection) and any linear drift. */
+    const float n_f = (float)FFT_WINDOW_SAMPLES;
+    const float t_mean = (n_f - 1.0f) / 2.0f;
 
+    float y_mean = 0.0f;
     for (uint16_t i = 0U; i < FFT_WINDOW_SAMPLES; ++i) {
-        output[i] = input[i] - mean;
+        y_mean += input[i];
+    }
+    y_mean /= n_f;
+
+    float cov = 0.0f;
+    for (uint16_t i = 0U; i < FFT_WINDOW_SAMPLES; ++i) {
+        cov += ((float)i - t_mean) * (input[i] - y_mean);
     }
 
-    /* Zero-pad the 480 real samples to the 512-point FFT length. */
+    /* Sum of (t - t_mean)^2 for t = 0..N-1 is N(N^2 - 1)/12. */
+    const float stt = n_f * (n_f * n_f - 1.0f) / 12.0f;
+    const float slope = cov / stt;
+
+    /* Subtract the fitted line and apply the Hann window on the 480 real samples. */
+    for (uint16_t i = 0U; i < FFT_WINDOW_SAMPLES; ++i) {
+        float trend = y_mean + slope * ((float)i - t_mean);
+        output[i] = (input[i] - trend) * hann_window[i];
+    }
+
+    /* Zero-pad the 480 samples to the 512-point FFT length. */
     for (uint16_t i = FFT_WINDOW_SAMPLES; i < WINDOW_SIZE; ++i) {
         output[i] = 0.0f;
     }
@@ -43,8 +69,10 @@ static float compute_fft(arm_rfft_fast_instance_f32 *S, float *input, float *out
     float maxval_cmsis;
     arm_max_f32(output, WINDOW_SIZE / 2, &maxval_cmsis, &maxindex_cmsis);
 
-    *amp = 2.0f * maxval_cmsis / FFT_WINDOW_SAMPLES;
-    if (*amp < MIN_AMPLITUDE) return 0.0f; 
+    /* With a Hann window the peak of a sinusoid of amplitude A is A * sum(w) / 2,
+       so the amplitude is recovered dividing by sum(w) instead of N. */
+    *amp = 2.0f * maxval_cmsis / hann_sum;
+    if (*amp < MIN_AMPLITUDE) return 0.0f;
     float res = ((1.0 * FFT_SAMPLE_RATE) / WINDOW_SIZE);
     float f_max_cmsis = maxindex_cmsis * res;
 
