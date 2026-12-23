@@ -6,6 +6,6 @@
 
 /* 1: read samples from replay_data.h instead of the sensor, and enable profiling
       (cycle counts and energy estimate per window). 0: only "Move: <name>" is printed. */
-#define REPLAY 1
+#define REPLAY 0
 
 #endif

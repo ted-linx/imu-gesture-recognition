@@ -7,7 +7,7 @@ import pathlib
 import numpy as np
 
 # MUST match processor.h
-FS = 133                      # FFT_SAMPLE_RATE
+FS = 120                      # FFT_SAMPLE_RATE
 N = 480                       # FFT_WINDOW_SAMPLES
 NFFT = 512                    # WINDOW_SIZE
 MIN_AMPLITUDE = 0.05          # g
