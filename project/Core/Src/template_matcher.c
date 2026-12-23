@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-const char *names[NUM_MOVES] = { "jack", "squat", "punch",  "still" };
+const char *names[NUM_MOVES + 1] = { "jack", "squat", "punch", "still", "unknown" };
 
 static const float32_t weights[6] = { 1.0f, 1.0f, 1.0f, 5.0f, 5.0f, 5.0f };
 
@@ -16,7 +16,7 @@ static const float refs[NUM_MOVES][6] = {
     { 0.10f, 0.05f, 0.03f, 0.05f, 0.05f, 0.03f }   /* still */
 };
 
-int get_move(const float32_t v[6]) {
+int get_move(const float32_t v[6], float32_t *err_out) {
     float32_t diff[6], err, best_err = 0.0f;
     int best = 0;
 
@@ -29,6 +29,12 @@ int get_move(const float32_t v[6]) {
             best = i;
             best_err = err;
         }
+    }
+    if (err_out != NULL) {
+        *err_out = best_err;
+    }
+    if (best_err > MATCH_ERR_THRESHOLD) {
+        return MOVE_UNKNOWN;
     }
     return best;
 }

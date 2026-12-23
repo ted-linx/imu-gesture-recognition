@@ -4,8 +4,12 @@
 #include "arm_math.h"
 #include "meta.h"
 
-extern const char *names[NUM_MOVES];
+#define MOVE_UNKNOWN NUM_MOVES
 
-int get_move(const float32_t v[6]);
+#define MATCH_ERR_THRESHOLD 1.0f
+
+extern const char *names[NUM_MOVES + 1];
+
+int get_move(const float32_t v[6], float32_t *err_out);
 
 #endif

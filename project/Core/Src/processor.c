@@ -86,8 +86,10 @@ uint8_t processor_update(SignalProcessor *processor, AccSample *sample) {
     float max_f_z = compute_fft(&S, fft_z_in, fft_z_out, &amp_z);
 
     float v[6] = { max_f_x, max_f_y, max_f_z, amp_x, amp_y, amp_z };
-    int move = get_move(v);
-    printf("Move: %s\r\n", names[move]);
+    float32_t err;
+    int move = get_move(v, &err);
+
+    printf("Move: %s (err %ld)\r\n", names[move], (long)(err * 1000.0f));
 
     processor->count = 0;
     return 1;
