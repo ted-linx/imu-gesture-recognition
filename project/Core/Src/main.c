@@ -49,7 +49,8 @@ UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
 AppContext app;
-static volatile uint8_t imu_int1_pending = 0U;
+static volatile uint8_t imu_int1_pending = 0;
+static volatile uint8_t imu_int2_pending = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -107,9 +108,22 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
-    HAL_Delay(500);
-    if(app.state == IDLE) printf("I am currently in sleep mode\n");
-    if(app.state == WRITING) printf("Waiting for user input\n");
+    if (imu_int1_pending != 0U) {
+      imu_int1_pending = 0U;
+      app_change_mode(&app);
+    }
+    if (imu_int2_pending != 0U) {
+      imu_int2_pending = 0U;
+      app_process_acceleration(&app);
+    }
+
+    __disable_irq();
+    if (imu_int1_pending == 0U && imu_int2_pending == 0U && app.state != INIT) {
+      HAL_SuspendTick();
+      HAL_PWR_EnterSLEEPMode(PWR_MAINREGULATOR_ON, PWR_SLEEPENTRY_WFI);
+      HAL_ResumeTick();
+    }
+    __enable_irq();
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
@@ -282,8 +296,11 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 void HAL_GPIO_EXTI_Callback(uint16_t gpio_pin) {
-  if (gpio_pin == IMU_INT1_Pin) {
-    app_change_mode(&app);
+  if(gpio_pin == IMU_INT1_Pin) {
+    imu_int1_pending = 1U;
+  }
+  if (gpio_pin == IMU_INT2_Pin) {
+    imu_int2_pending = 1U;
   }
 }
 /* USER CODE END 4 */

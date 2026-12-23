@@ -2,6 +2,7 @@
 #define __IMU_H
 
 #include <stdint.h>
+#include "meta.h"
 
 typedef enum {
     IMU_MODE_LOW_POWER,
@@ -13,19 +14,10 @@ typedef enum {
     IMU_ERROR
 } IMU_Status;
 
-typedef struct {
-    float x;
-    float y;
-    float z;
-} Vector3f;
-
-typedef struct {
-    Vector3f acceleration;
-    Vector3f angular_velocity;
-} IMU_Data;
-
 IMU_Status IMU_Init(void);
 
 IMU_Status IMU_get_state(IMU_Mode *mode);
+
+IMU_Status IMU_read_acceleration(AccSample *raw);
 
 #endif

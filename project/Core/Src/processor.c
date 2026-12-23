@@ -1,0 +1,96 @@
+#include "processor.h"
+#include "template_matcher.h"
+#include "arm_math.h"
+
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+#include <stdio.h>
+
+
+
+void processor_init(SignalProcessor *processor) {
+    if(processor == NULL) return;
+
+    memset(processor, 0, sizeof(*processor));
+}
+
+static void prepare_vector_for_fft(const float *input, float *output) {
+    /* Remove the window mean (DC), which includes the approximately
+       constant gravity projection on this axis during the 4 s window. */
+    float mean = 0.0f;
+    for (uint16_t i = 0U; i < FFT_WINDOW_SAMPLES; ++i) {
+        mean += input[i];
+    }
+    mean /= (float)FFT_WINDOW_SAMPLES;
+
+    for (uint16_t i = 0U; i < FFT_WINDOW_SAMPLES; ++i) {
+        output[i] = input[i] - mean;
+    }
+
+    /* Zero-pad the 480 real samples to the 512-point FFT length. */
+    for (uint16_t i = FFT_WINDOW_SAMPLES; i < WINDOW_SIZE; ++i) {
+        output[i] = 0.0f;
+    }
+}
+
+static float compute_fft(arm_rfft_fast_instance_f32 *S, float *input, float *output, float *amp) {
+    arm_rfft_fast_f32(S, input, output, 0);
+    arm_cmplx_mag_f32(output, output, WINDOW_SIZE / 2);
+
+    output[0] = 0.0f;
+    uint32_t maxindex_cmsis;
+    float maxval_cmsis;
+    arm_max_f32(output, WINDOW_SIZE / 2, &maxval_cmsis, &maxindex_cmsis);
+
+    *amp = 2.0f * maxval_cmsis / FFT_WINDOW_SAMPLES;
+    if (*amp < MIN_AMPLITUDE) return 0.0f; 
+    float res = ((1.0 * FFT_SAMPLE_RATE) / WINDOW_SIZE);
+    float f_max_cmsis = maxindex_cmsis * res;
+
+    return f_max_cmsis;
+}
+
+
+uint8_t processor_update(SignalProcessor *processor, AccSample *sample) {
+    processor->x[processor->count] = sample->acc_x;
+    processor->y[processor->count] = sample->acc_y;
+    processor->z[processor->count++] = sample->acc_z;
+
+    if(processor->count < FFT_WINDOW_SAMPLES) return 0U;
+
+    static float fft_x_in[WINDOW_SIZE] = {0};
+    static float fft_y_in[WINDOW_SIZE] = {0};
+    static float fft_z_in[WINDOW_SIZE] = {0};
+
+    static float fft_x_out[WINDOW_SIZE] = {0};
+    static float fft_y_out[WINDOW_SIZE] = {0};
+    static float fft_z_out[WINDOW_SIZE] = {0};
+
+    arm_rfft_fast_instance_f32 S;
+    arm_status status = arm_rfft_fast_init_f32(&S, WINDOW_SIZE);
+
+    if (status != ARM_MATH_SUCCESS) {
+        printf("RFFT init failed: %d\r\n", (int)status);
+        return 0U;
+    }
+
+    prepare_vector_for_fft(processor->x, fft_x_in);
+    prepare_vector_for_fft(processor->y, fft_y_in);
+    prepare_vector_for_fft(processor->z, fft_z_in);
+
+
+    float amp_x, amp_y, amp_z;
+    float max_f_x = compute_fft(&S, fft_x_in, fft_x_out, &amp_x);
+    float max_f_y = compute_fft(&S, fft_y_in, fft_y_out, &amp_y);
+    float max_f_z = compute_fft(&S, fft_z_in, fft_z_out, &amp_z);
+
+    float v[6] = { max_f_x, max_f_y, max_f_z, amp_x, amp_y, amp_z };
+    float32_t err;
+    processor->last_move = get_move(v, &err);
+    processor->last_err = err;
+
+    /* No printf here: app.c prints the result outside the FFT timing measurement. */
+    processor->count = 0;
+    return 1;
+}
