@@ -116,12 +116,14 @@ int main(void)
       imu_int2_pending = 0U;
       app_process_acceleration(&app);
     }
-    if (app.state == IDLE) {
-      printf("Entering sleep mode zzz...\n");
+
+    __disable_irq();
+    if (imu_int1_pending == 0U && imu_int2_pending == 0U && app.state != INIT) {
       HAL_SuspendTick();
       HAL_PWR_EnterSLEEPMode(PWR_MAINREGULATOR_ON, PWR_SLEEPENTRY_WFI);
       HAL_ResumeTick();
     }
+    __enable_irq();
     /* USER CODE BEGIN 3 */
   }
   /* USER CODE END 3 */
