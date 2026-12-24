@@ -119,8 +119,7 @@ int main(void)
 
     __disable_irq();
     if (imu_int1_pending == 0U && imu_int2_pending == 0U && app.state != INIT) {
-      /* Stop 2 until the IMU DRDY interrupt (EXTI) wakes the MCU.
-         On wake-up the clock comes back on HSI/MSI, so restore the 80 MHz PLL. */
+      /* sleep until the next IMU interrupt, then restore 80 MHz */
       HAL_PWREx_EnterSTOP2Mode(PWR_STOPENTRY_WFI);
       SystemClock_Config();
     }

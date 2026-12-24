@@ -18,8 +18,6 @@ typedef struct {
 
 void app_init(AppContext *app);
 
-void app_run(AppContext *app);
-
 void app_change_mode(AppContext *app);
 
 void app_process_acceleration(AppContext *app);

@@ -7,7 +7,6 @@
 
 #define MOVE_UNKNOWN NUM_MOVES
 
-/* Slightly above the errors of the correctly classified recordings (outliers excluded). */
 #if ALGORITHM == ALGO_STD
 #define MATCH_ERR_THRESHOLD 2.0f
 #else

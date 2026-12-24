@@ -1,15 +1,4 @@
-"""Record a gesture from the NUCLEO and generate replay_data.h for the firmware.
-
-Prerequisites:
-  1. In Core/Inc/config.h set RECORDING 1, then build and flash.
-  2. pip install pyserial
-  3. Find the port: ls /dev/tty.usb*   (on Mac)
-Usage:
-  python record_gesture.py /dev/tty.usbmodemXXXX --out-dir ../Core/Inc
-The raw samples CSV is written next to this script (tools/gesture.csv),
-so only replay_data.h goes into Core/Inc.
-Then set RECORDING 0 and REPLAY 1 in config.h for replay.
-"""
+"""Usage: python record_gesture.py PORT --out-dir ../Core/Inc"""
 import argparse
 import csv
 import os
@@ -18,7 +7,7 @@ import time
 
 import serial
 
-N_SAMPLES = 480  # 4 s at 120 Hz
+N_SAMPLES = 480
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -45,7 +34,7 @@ def main() -> int:
                 _, x, y, z = raw.split(",")
                 rows.append((int(x), int(y), int(z)))
             except ValueError:
-                bad_lines += 1  # line truncated by the UART
+                bad_lines += 1
         elapsed = time.time() - t_start
 
     print(f"Samples collected: {len(rows)} in {elapsed:.2f} s (discarded lines: {bad_lines})")

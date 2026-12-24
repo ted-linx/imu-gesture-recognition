@@ -30,11 +30,10 @@ void app_process_acceleration(AppContext *app) {
     AccSample sample;
     uint32_t t0 = PROF_NOW();
 
-    /* The sensor is always read: with latched DRDY, an unread sample means no new interrupt. */
+    /* reading also clears DRDY */
     if (IMU_read_acceleration(&sample) != IMU_OK) return;
 
 #if REPLAY
-    /* In replay the values come from the recorded gesture, the sensor read above only clears DRDY. */
     sample.acc_x = replay_mg[replay_idx][0] * 0.001f;
     sample.acc_y = replay_mg[replay_idx][1] * 0.001f;
     sample.acc_z = replay_mg[replay_idx][2] * 0.001f;
@@ -54,21 +53,13 @@ void app_process_acceleration(AppContext *app) {
     uint8_t done = processor_update(&app->processor, &sample);
     uint32_t t2 = PROF_NOW();
     PROF_ADD_READ(t1 - t0);
+    PROF_ADD_ALGO(t2 - t1);
 
     if (done) {
-        /* Last sample of the window: features and classification. */
-        PROF_ADD_FINAL(t2 - t1);
         printf("Move: %s\r\n", names[app->processor.last_move]);
         PROF_ADD_UART(PROF_NOW() - t2);
         PROF_WINDOW_DONE();
-    } else {
-        PROF_ADD_SAMPLE(t2 - t1);
     }
-}
-
-void app_run(AppContext *app) {
-    if (app == NULL) return;
-
 }
 
 void app_change_mode(AppContext *app) {
@@ -86,9 +77,8 @@ void app_change_mode(AppContext *app) {
     app->state = new_state;
 
     if (app->state == WRITING) {
-        /* Clean restart: start a new window. */
         processor_init(&app->processor);
-        /* Consume the sample already pending on INT2. */
+        /* clear the pending DRDY */
         app_process_acceleration(app);
     }
 }
