@@ -81,6 +81,7 @@ static void prepare_vector_for_fft(const float *input, float *output) {
     const float t_mean = (n_f - 1.0f) / 2.0f;
 
     float y_mean = 0.0f;
+
     for (uint16_t i = 0U; i < FFT_WINDOW_SAMPLES; ++i) {
         y_mean += input[i];
     }
@@ -100,7 +101,7 @@ static void prepare_vector_for_fft(const float *input, float *output) {
         float trend = y_mean + slope * ((float)i - t_mean);
         output[i] = (input[i] - trend) * hann_window[i];
     }
-
+  
     /* Zero-pad the 480 samples to the 512-point FFT length. */
     for (uint16_t i = FFT_WINDOW_SAMPLES; i < WINDOW_SIZE; ++i) {
         output[i] = 0.0f;
