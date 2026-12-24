@@ -162,22 +162,22 @@ each sample $y_t$:
   m = \frac{\sum_t (t - \bar{t})(y_t - \bar{y})}{\sum_t (t - \bar{t})^2}
 \end{equation*}
 Here $\bar{y}$ is the mean of the samples, $\bar{t}$ the centre of the window and $m$ the
-slope of the line. Subtracting only $\bar{y}$ would be cheaper, but it would leave the
-drift in the signal.
+slope of the line.
 \item \textbf{Hann window:} it fades the edges of the window to zero, which reduces
 spectral leakage.
 \end{itemize}
-The result, \texttt{in}, is zero-padded to 512 samples for the CMSIS-DSP real FFT. The
-highest peak, at bin \texttt{k}, gives the two features of axis \texttt{a}.
+
+I then compute a 512-point FFT with CMSIS-DSP and extract the two features of each axis
+from the highest peak:
 
 \noindent\begin{minipage}{\linewidth}
 \begin{lstlisting}
 // for each axis a
 arm_rfft_fast_f32(&S, in, out, 0);
-arm_cmplx_mag_f32(out, out, 256);
-out[0] = 0.0f;
-arm_max_f32(out, 256, &peak, &k);
-v[a] = k * 120.0f / 512.0f; // frequency
+arm_cmplx_mag_f32(out, out, WINDOW_SIZE / 2);
+out[0] = 0.0f; // remove DC
+arm_max_f32(out, WINDOW_SIZE / 2, &peak, &k);
+v[a] = k * 120.0f / WINDOW_SIZE; // frequency
 v[a + 3] = 2.0f * peak / hann_sum; // amplitude
 \end{lstlisting}
 \end{minipage}
