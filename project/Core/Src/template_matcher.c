@@ -6,24 +6,38 @@
 
 const char *names[NUM_MOVES + 1] = { "jack", "squat", "punch", "still", "unknown" };
 
-static const float32_t weights[6] = { 1.0f, 1.0f, 1.0f, 5.0f, 5.0f, 5.0f };
+/* Weights (1 / standard deviation of the feature) and refs (class means) are
+   printed by tools/analyze.py: update them when new recordings are added. */
+#if ALGORITHM == ALGO_STD
+static const float32_t weights[NUM_FEATURES] = { 8.585f, 6.343f, 4.487f };
 
-static const float refs[NUM_MOVES][6] = {
-    /*  fx     fy     fz     ax     ay     az  */
-    { 2.91f, 2.08f, 1.04f, 0.30f, 0.26f, 0.78f },   /* jumping jack */
-    { 0.29f, 0.29f, 0.68f, 0.06f, 0.06f, 0.26f }, /* squat */
-    {2.60f, 1.39f, 2.41f, 0.07f, 0.29f, 0.10f },  /* punch */
-    { 0.10f, 0.05f, 0.03f, 0.05f, 0.05f, 0.03f }   /* still */
+static const float32_t refs[NUM_MOVES][NUM_FEATURES] = {
+    /*  sx      sy      sz  */
+    { 0.346f, 0.298f, 0.669f },   /* jumping jack */
+    { 0.092f, 0.073f, 0.280f },   /* squat */
+    { 0.168f, 0.382f, 0.203f },   /* punch */
+    { 0.047f, 0.043f, 0.039f }    /* still */
 };
+#else
+static const float32_t weights[NUM_FEATURES] = { 0.512f, 1.157f, 1.233f, 8.524f, 7.410f, 3.479f };
 
-int get_move(const float32_t v[6], float32_t *err_out) {
-    float32_t diff[6], err, best_err = 0.0f;
+static const float32_t refs[NUM_MOVES][NUM_FEATURES] = {
+    /*  fx      fy      fz      ax      ay      az  */
+    { 2.656f, 2.188f, 0.938f, 0.304f, 0.256f, 0.787f },   /* jumping jack */
+    { 0.332f, 0.234f, 0.566f, 0.070f, 0.059f, 0.274f },   /* squat */
+    { 2.565f, 1.146f, 1.875f, 0.086f, 0.312f, 0.113f },   /* punch */
+    { 0.078f, 0.039f, 0.059f, 0.038f, 0.041f, 0.022f }    /* still */
+};
+#endif
+
+int get_move(const float32_t v[NUM_FEATURES], float32_t *err_out) {
+    float32_t diff[NUM_FEATURES], err, best_err = 0.0f;
     int best = 0;
 
     for (int i = 0; i < NUM_MOVES; i++) {
-        arm_sub_f32(v, refs[i], diff, 6);        /* v - r      */
-        arm_mult_f32(diff, weights, diff, 6);    /* weight       */
-        arm_power_f32(diff, 6, &err);            /* squares sum */
+        arm_sub_f32(v, refs[i], diff, NUM_FEATURES);        /* v - r      */
+        arm_mult_f32(diff, weights, diff, NUM_FEATURES);    /* weight       */
+        arm_power_f32(diff, NUM_FEATURES, &err);            /* squares sum */
 
         if (i == 0 || err < best_err) {
             best = i;

@@ -1,6 +1,13 @@
 #ifndef __CONFIG_H
 #define __CONFIG_H
 
+/* Processing algorithm:
+   ALGO_STD : standard deviation of each axis (time domain, no FFT)
+   ALGO_HANN: linear detrend + Hann window + FFT peak of each axis */
+#define ALGO_STD  0
+#define ALGO_HANN 1
+#define ALGORITHM ALGO_STD
+
 /* 1: print raw samples as "D,x,y,z" (mg) for gesture recording, see tools/record_gesture.py. */
 #define RECORDING 0
 
