@@ -42,7 +42,6 @@ void app_process_acceleration(AppContext *app) {
 #endif
 
     uint32_t t1 = PROF_NOW();
-    PROF_ADD_READ(t1 - t0);
 
     if (RECORDING) {
         printf("D,%ld,%ld,%ld\r\n",
@@ -54,14 +53,16 @@ void app_process_acceleration(AppContext *app) {
 
     uint8_t done = processor_update(&app->processor, &sample);
     uint32_t t2 = PROF_NOW();
+    PROF_ADD_READ(t1 - t0);
 
     if (done) {
-        /* Last sample of the window: the measured time includes the FFT. */
-        PROF_ADD_FFT(t2 - t1);
+        /* Last sample of the window: features and classification. */
+        PROF_ADD_FINAL(t2 - t1);
         printf("Move: %s\r\n", names[app->processor.last_move]);
+        PROF_ADD_UART(PROF_NOW() - t2);
         PROF_WINDOW_DONE();
     } else {
-        PROF_ADD_PROC(t2 - t1);
+        PROF_ADD_SAMPLE(t2 - t1);
     }
 }
 

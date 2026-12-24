@@ -84,7 +84,9 @@ static IMU_Status IMU_write_reg(uint8_t reg, uint8_t value) {
 
 static IMU_Status IMU_configure_interrupts(void) {
     /* Preserve the established activity/inactivity interrupt on INT1. */
-    if(RECORDING) {
+    /* No activity/inactivity detection while recording or in replay: in replay the
+       board lies still, and the IMU would stop the windows after 4.3 s. */
+    if(RECORDING || REPLAY) {
         if(IMU_write_reg(IMU_INT2_CTRL, IMU_INT2_DRDY_XL) != IMU_OK) {
             return IMU_ERROR;
         }

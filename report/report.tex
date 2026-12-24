@@ -1,0 +1,279 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+
+% ---------- Layout ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[a4paper,top=1.8cm,bottom=1.8cm,left=1.7cm,right=1.7cm,columnsep=0.7cm]{geometry}
+\usepackage{times}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt plus 2pt}{3pt}
+\setlist[itemize]{leftmargin=1.1em,itemsep=2pt,topsep=2pt,parsep=0pt}
+\setlength{\textfloatsep}{8pt}
+\setlength{\floatsep}{8pt}
+\setlength{\intextsep}{6pt}
+\setlength{\parindent}{1em}
+
+\lstset{
+  language=C, basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{blue!60!black}, commentstyle=\color{black!55},
+  columns=fullflexible, keepspaces=true, showstringspaces=false,
+  aboveskip=4pt, belowskip=4pt, xleftmargin=0.6em,
+  frame=leftline, framerule=0.6pt, rulecolor=\color{black!35}
+}
+
+\newcommand{\us}{\,\textmu s}
+\newcommand{\uJ}{\,\textmu J}
+\newcommand{\uW}{\,\textmu W}
+
+% ---------- Title ----------
+\title{\vspace{-1.1cm}\Large\textbf{Embedded Systems Mini-Project:\\
+Gym Exercise Recognition with an IMU on STM32}}
+\author{Matteo d'Amato \quad mdamato@ethz.ch}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-1.3cm}
+
+% =====================================================================
+\section{Goal and Setup}
+
+\textbf{Goal.} A fitness wearable that recognises the exercise I am doing could
+estimate the calories burnt during a gym session and the number of reps of each
+exercise. This data could give the user feedback on their performance during training
+and show where they could improve. This project builds the recognition part: it tells
+jumping jacks, squats, punches and standing still apart, using only accelerometer data.
+
+\textbf{Setup.} The NUCLEO board, running at 80\,MHz, reads the IMU on the ETH PCB
+over SPI. I simulated a fitness wearable by holding the board in my
+left hand while doing the different exercises. The accelerometer samples at 120\,Hz. One
+window is 480 samples (4\,s). I chose a long window because one repetition of a slow
+exercise can take several seconds.
+
+The MCU stays in Stop~2 mode whenever it has nothing to do. Two IMU interrupts wake it
+up (Fig.~\ref{fig:modes}):
+\begin{itemize}
+\item \textbf{INT2} signals that an acceleration sample is ready: the MCU wakes up, reads
+it, adds it to the current window and goes back to Stop~2. Every 480 samples it also
+matches the window to an exercise and prints the result over UART.
+\item \textbf{INT1} signals a change of activity. After 4.3\,s (512 samples) without
+motion above 23\,mg, the IMU switches by itself to a 15\,Hz low-power mode. The MCU
+receives the interrupt, changes its internal FSM state to IDLE and goes back to Stop~2.
+The first motion above this threshold brings both back.
+\end{itemize}
+
+% ---------- Figure 1: (a) one window, (b) no motion ----------
+\begin{figure}[!ht]
+\centering\scriptsize
+\tikzset{x=0.44cm,y=0.5cm,
+  run/.style={red!75!black,line width=0.5pt}, act/.style={fill=blue!25}, lab/.style={anchor=east}}
+% ----- (a) one 4 s window -----
+\begin{tikzpicture}
+  \node[lab] at (-0.15,2.2) {IMU};
+  \filldraw[act] (0,1.8) rectangle (15,2.6);  \node at (7.5,2.2) {active, 120\,Hz};
+  \node[lab] at (-0.15,0.9) {MCU};
+  \foreach \i in {0,...,28} \draw[run] (\i*0.5+0.25,0.5) -- (\i*0.5+0.25,1.3);
+  \fill[red!75!black] (14.6,0.5) rectangle (15,1.3);
+  \draw (0,0.5) rectangle (15,1.3);
+  \draw[->] (14.8,3.2) node[above,inner sep=1.5pt,anchor=south east,xshift=6pt]
+    {sample 480: classify and print} -- (14.8,2.7);
+  \draw[->] (0.25,3.2) node[above,inner sep=1.5pt,anchor=south west,xshift=-4pt]
+    {INT2: sample ready} -- (0.25,2.7);
+  \draw[->] (0,0.1) -- (15.5,0.1);
+  \foreach \t/\l in {0/0,15/4\,s} {\draw (\t,0.2)--(\t,0) node[below,inner sep=1.5pt]{\l};}
+\end{tikzpicture}
+
+{\small (a) One window during exercise}\\[6pt]
+% ----- (b) no motion -----
+\begin{tikzpicture}
+  \node[lab] at (-0.15,2.2) {IMU};
+  \fill[act] (0,1.8) rectangle (5,2.6);    \node at (2.5,2.2) {active, 120\,Hz};
+  \fill[act] (12,1.8) rectangle (15,2.6);  \node at (13.5,2.2) {active};
+  \node at (8.5,2.2) {low power, 15\,Hz};
+  \draw (0,1.8) rectangle (15,2.6) (5,1.8) -- (5,2.6) (12,1.8) -- (12,2.6);
+  \node[lab] at (-0.15,0.9) {MCU};
+  \foreach \i in {0,...,9} \draw[run] (\i*0.5+0.25,0.5) -- (\i*0.5+0.25,1.3);
+  \foreach \x in {5,12,12.5,13,13.5,14,14.5} \draw[run] (\x,0.5) -- (\x,1.3);
+  \node at (8.5,0.9) {Stop 2};
+  \draw (0,0.5) rectangle (15,1.3);
+  \draw[->] (0,3.2) node[anchor=south west,inner sep=1.5pt,xshift=-4pt] {last motion} -- (0,2.7);
+  \draw[->] (5,3.2) node[above,inner sep=1.5pt] {INT1: no motion} -- (5,2.7);
+  \draw[->] (12,3.2) node[above,inner sep=1.5pt] {INT1: motion} -- (12,2.7);
+  \draw[->] (0,0.1) -- (15.5,0.1);
+  \foreach \t/\l in {0/0,5/4.3\,s} {\draw (\t,0.2)--(\t,0) node[below,inner sep=1.5pt]{\l};}
+\end{tikzpicture}
+
+{\small (b) No motion}
+\caption{States of the IMU and the MCU. Red: MCU in Run; white: MCU in Stop~2. The
+sample reads are not to scale (120 per second). In (b) the classification bar is omitted.}
+\label{fig:modes}
+\end{figure}
+
+% =====================================================================
+\section{Algorithms}
+
+I compare a simple time-domain algorithm (A) with a frequency-domain one (B).
+I chose A as a cheap baseline that needs no buffer, and B because the frequency captures
+the rhythm of the exercise, which A cannot see. Both turn a
+window into a few features $v_i$ and compare them with a stored reference $r_{k,i}$ for
+each exercise $k$. The smallest weighted squared error wins:
+\begin{equation*}
+  e_k = \textstyle\sum_{i} \bigl(w_i\,(v_i - r_{k,i})\bigr)^2 .
+\end{equation*}
+The weights $w_i$ make features with different units and magnitudes comparable.
+If even the smallest error is above a threshold, the result is ``unknown''.
+
+\textbf{A: Standard deviation (time domain).} The three features are the standard
+deviations of the axes, which measure how intense the movement is. Only two sums per axis are updated at each sample, so the window
+is never stored.
+
+\noindent\begin{minipage}{\linewidth}   % keeps the snippet in one column
+\begin{lstlisting}
+// at every sample, for each axis a
+sum[a] += s[a];
+sum_sq[a] += s[a] * s[a];
+// after n = 480 samples
+float mean = sum[a] / n;
+float var = sum_sq[a] / n - mean * mean;
+v[a] = (var > 0.0f) ? sqrtf(var) : 0.0f;
+\end{lstlisting}
+\end{minipage}
+
+\textbf{B: Hann window and FFT (frequency domain).} The features are the frequency and
+amplitude of the highest spectral peak of each axis, six in total. Before the FFT, each
+axis is preprocessed in two steps:
+\begin{itemize}
+\item \textbf{Linear detrending:} during a window, gravity and slow drift add
+roughly a straight line to the signal. I estimate this line by least squares and subtract it from
+each sample $y_t$:
+\begin{equation*}
+  y'_t = y_t - \underbrace{\bigl[\,\bar{y} + m\,(t - \bar{t})\,\bigr]}_{\text{fitted line}}, \quad
+  m = \frac{\sum_t (t - \bar{t})(y_t - \bar{y})}{\sum_t (t - \bar{t})^2}
+\end{equation*}
+Here $\bar{y}$ is the mean of the samples, $\bar{t}$ the centre of the window and $m$ the
+slope of the line. Subtracting only $\bar{y}$ would be cheaper, but it would leave the
+drift in the signal.
+\item \textbf{Hann window:} it fades the edges of the window to zero, which reduces
+spectral leakage.
+\end{itemize}
+The result, \texttt{in}, is zero-padded to 512 samples for the CMSIS-DSP real FFT. The
+highest peak, at bin \texttt{k}, gives the two features of axis \texttt{a}.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+// for each axis a
+arm_rfft_fast_f32(&S, in, out, 0);
+arm_cmplx_mag_f32(out, out, 256);
+out[0] = 0.0f;
+arm_max_f32(out, 256, &peak, &k);
+v[a] = k * 120.0f / 512.0f; // frequency
+v[a + 3] = 2.0f * peak / hann_sum; // amplitude
+\end{lstlisting}
+\end{minipage}
+
+% =====================================================================
+\section{Results}
+
+\begin{itemize}
+\item \textbf{Validation.} I recorded 12 windows per exercise and tested both
+algorithms offline on the same 48 windows. Each recording was classified with
+references and weights computed without it. Both algorithms get 47 of 48 windows right
+(Table~\ref{tab:conf}), and both miss one window of standing still.
+
+\begin{table}[!ht]
+\centering\small
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}l cccc c cccc@{}}
+\toprule
+ & \multicolumn{4}{c}{\textbf{A: std. dev.} (97.9\,\%)} & & \multicolumn{4}{c}{\textbf{B: Hann} (97.9\,\%)}\\
+\cmidrule{2-5}\cmidrule{7-10}
+True class & J & P & Sq & St & & J & P & Sq & St\\
+\midrule
+Jack (J)   & \textbf{12} & 0 & 0 & 0 & & \textbf{12} & 0 & 0 & 0\\
+Punch (P)  & 0 & \textbf{12} & 0 & 0 & & 0 & \textbf{12} & 0 & 0\\
+Squat (Sq) & 0 & 0 & \textbf{12} & 0 & & 0 & 0 & \textbf{12} & 0\\
+Still (St) & 0 & 1 & 0 & \textbf{11} & & 0 & 0 & 1 & \textbf{11}\\
+\bottomrule
+\end{tabular}
+\caption{Confusion matrices (columns: predicted class).}
+\label{tab:conf}
+\end{table}
+
+\item \textbf{Time.} I measured both on the board with the cycle counter, replaying the
+same recorded window 10 times. A needs 1.05\,ms per window and B 3.34\,ms, 3.2 times as
+much. A spreads its work over all the samples, while B does almost everything at the end
+of the window.
+
+\item \textbf{Memory.} A keeps 36 bytes of state. B stores the window, the Hann table and
+the FFT buffers, about 20\,KB of RAM.
+
+\item \textbf{Energy.} The MCU spends most of the time in Stop~2 mode, so the energy it
+uses for each window is low. The main contributor to energy consumption is actually the
+IMU, since it stays active for the whole window. For one 4\,s window with the IMU active:
+\begin{equation*}
+  E = P_\text{run}\,t_\text{run} + P_\text{stop}\,t_\text{stop} + P_\text{IMU}\,t_\text{window}.
+\end{equation*}
+I use the power values assumed in the assignment for the MCU, 0.5\,mW/MHz in Run mode
+(40\,mW at 80\,MHz) and 15\uW{} in Stop~2 mode, and 0.63\,mW for the IMU in active mode
+(190\,\textmu A from its datasheet, at 3.3\,V). The results are in Table~\ref{tab:energy}:
+while B takes three times the processing time of A, the difference in the energy used by
+the MCU is only 91\uJ{} (about 10\,\%).
+\end{itemize}
+
+\begin{table}[!ht]
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & \textbf{A: std. dev.} & \textbf{B: Hann + FFT}\\
+\midrule
+Processing cycles     & 83\,860  & 267\,504\\
+Processing time       & 1.05\,ms & 3.34\,ms\\
+Processing energy     & \textbf{42\uJ} & \textbf{134\uJ}\\
+\midrule
+IMU read over SPI     & 17.9\,ms & 17.9\,ms\\
+UART output           & 1.2\,ms  & 1.2\,ms\\
+Total MCU Run time    & 20.1\,ms & 22.4\,ms\\
+\midrule
+MCU Run energy        & 805\uJ   & 896\uJ\\
+MCU Stop 2 energy     & 60\uJ    & 60\uJ\\
+\textbf{Total MCU energy} & \textbf{865\uJ} & \textbf{956\uJ}\\
+\midrule
+IMU energy            & 2520\uJ  & 2520\uJ\\
+\textbf{Total}        & \textbf{3.38\,mJ} & \textbf{3.48\,mJ}\\
+\bottomrule
+\end{tabular}
+\caption{Processing cost and energy of one 4\,s window at 80\,MHz.}
+\label{tab:energy}
+\end{table}
+
+% =====================================================================
+\section{Discussion}
+
+For these four exercises I would choose A: it is as accurate as B, three times faster
+and needs almost no memory. However, A only sees how intense a movement is, so it could
+confuse two exercises of similar intensity. B also gives the frequency of the movement,
+which would help to count repetitions and estimate calories. With more exercises I would
+move to B, since it costs only 2.7\,\% more total energy per window.
+
+The algorithm hardly affects consumption: the IMU takes over 70\,\% of the energy, and
+80 to 89\,\% of the MCU Run time goes into reading samples. The next saving would
+come from the IMU low-power mode, and from its FIFO, which would let the MCU wake less
+often.
+
+The main limitation is the small dataset, with only two recordings per exercise.
+The energy also leaves out the time the MCU needs to wake up from Stop~2 and restart its
+clock at every sample (480 times per window), which I did not measure. This cost is the
+same for both algorithms, so it does not change the comparison.
+
+\end{document}
